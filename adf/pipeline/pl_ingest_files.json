@@ -114,6 +114,13 @@
 						"type": "Expression"
 					}
 				}
+			},
+			{
+				"name": "Append to v_log",
+				"description": "variable de comptage de fichiers copiés",
+				"type": "AppendVariable",
+				"dependsOn": [],
+				"userProperties": []
 			}
 		],
 		"parameters": {
