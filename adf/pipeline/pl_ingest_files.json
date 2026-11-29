@@ -42,7 +42,13 @@
 							"inputs": [
 								{
 									"referenceName": "ds_adls_sources_binary",
-									"type": "DatasetReference"
+									"type": "DatasetReference",
+									"parameters": {
+										"folder_path": {
+											"value": "Concat(@item().source,'/', item().tables)",
+											"type": "Expression"
+										}
+									}
 								}
 							]
 						}
