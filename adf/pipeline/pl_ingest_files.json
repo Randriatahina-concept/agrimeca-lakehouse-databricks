@@ -120,7 +120,14 @@
 				"description": "variable de comptage de fichiers copiés",
 				"type": "AppendVariable",
 				"dependsOn": [],
-				"userProperties": []
+				"userProperties": [],
+				"typeProperties": {
+					"variableName": "v_copy_log",
+					"value": {
+						"value": "{\"table\": item().table, \"files\": item().file_name, \"bytes\":activity('copy_files_to_landing').output.filesWritten }",
+						"type": "Expression"
+					}
+				}
 			}
 		],
 		"parameters": {
