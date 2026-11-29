@@ -21,6 +21,10 @@
 		"typeProperties": {
 			"location": {
 				"type": "AzureBlobFSLocation",
+				"folderPath": {
+					"value": "@concat(dataset().source,'/',dataset().table,'/load_date=',dataset().load_date)",
+					"type": "Expression"
+				},
 				"fileSystem": "landing"
 			}
 		}
