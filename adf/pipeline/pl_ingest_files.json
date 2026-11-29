@@ -31,7 +31,12 @@
 									"type": "BinarySource",
 									"storeSettings": {
 										"type": "AzureBlobFSReadSettings",
-										"recursive": true
+										"recursive": true,
+										"modifiedDatetimeStart": {
+											"value": "@concat(variables('v_load_date'),'T00:00:00Z')",
+											"type": "Expression"
+										},
+										"deleteFilesAfterCompletion": false
 									},
 									"formatSettings": {
 										"type": "BinaryReadSettings"
