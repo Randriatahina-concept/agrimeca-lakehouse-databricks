@@ -4,6 +4,9 @@
 		"parameters": {
 			"load_date": {
 				"type": "string"
+			},
+			"tables": {
+				"type": "array"
 			}
 		},
 		"annotations": []
