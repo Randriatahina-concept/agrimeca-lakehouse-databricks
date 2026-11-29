@@ -5,7 +5,14 @@
 			{
 				"name": "ForEachTables",
 				"type": "ForEach",
-				"dependsOn": [],
+				"dependsOn": [
+					{
+						"activity": "set_load_date",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
 				"userProperties": [],
 				"typeProperties": {
 					"items": {
@@ -99,7 +106,14 @@
 					"secureOutput": false,
 					"secureInput": false
 				},
-				"userProperties": []
+				"userProperties": [],
+				"typeProperties": {
+					"variableName": "v_load_date",
+					"value": {
+						"value": "@coalesce(pipeline().parameters.load_date, formatDateTime(utcNow(), 'yyyy-MM-dd'))",
+						"type": "Expression"
+					}
+				}
 			}
 		],
 		"parameters": {
