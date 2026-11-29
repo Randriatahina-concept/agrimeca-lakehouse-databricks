@@ -169,6 +169,9 @@
 		"variables": {
 			"v_load_date": {
 				"type": "String"
+			},
+			"v_copy_log": {
+				"type": "Array"
 			}
 		},
 		"annotations": []
