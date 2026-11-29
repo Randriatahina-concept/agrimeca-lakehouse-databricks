@@ -1,0 +1,24 @@
+{
+	"name": "ds_adls_landing_binary",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_adls_stagrimecadl",
+			"type": "LinkedServiceReference"
+		},
+		"parameters": {
+			"source": {
+				"type": "string"
+			},
+			"table": {
+				"type": "string"
+			}
+		},
+		"annotations": [],
+		"type": "Binary",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobFSLocation"
+			}
+		}
+	}
+}
