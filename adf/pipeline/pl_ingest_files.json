@@ -96,7 +96,7 @@
 							]
 						},
 						{
-							"name": "append_to-v_log",
+							"name": "append_to-v_copy_log",
 							"type": "AppendVariable",
 							"dependsOn": [
 								{
