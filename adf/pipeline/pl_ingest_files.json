@@ -51,6 +51,11 @@
 				]
 			}
 		},
+		"variables": {
+			"v_load_date": {
+				"type": "String"
+			}
+		},
 		"annotations": []
 	}
 }
