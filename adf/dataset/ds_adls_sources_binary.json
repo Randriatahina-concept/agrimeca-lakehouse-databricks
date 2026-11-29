@@ -5,6 +5,11 @@
 			"referenceName": "ls_adls_stagrimecadl",
 			"type": "LinkedServiceReference"
 		},
+		"parameters": {
+			"folder_path": {
+				"type": "string"
+			}
+		},
 		"annotations": [],
 		"type": "Binary",
 		"typeProperties": {
