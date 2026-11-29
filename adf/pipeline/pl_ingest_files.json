@@ -94,6 +94,26 @@
 									}
 								}
 							]
+						},
+						{
+							"name": "append_to-v_log",
+							"type": "AppendVariable",
+							"dependsOn": [
+								{
+									"activity": "copy_files_to_landing",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
+							"userProperties": [],
+							"typeProperties": {
+								"variableName": "v_copy_log",
+								"value": {
+									"value": "@json(concat(\n  '{\"table\":\"', item().table,\n  '\",\"files\":', string(activity('copy_files_to_landing').output.filesWritten),\n  ',\"bytes\":',  string(activity('copy_files_to_landing').output.dataWritten),\n  '}'\n))",
+									"type": "Expression"
+								}
+							}
 						}
 					]
 				}
