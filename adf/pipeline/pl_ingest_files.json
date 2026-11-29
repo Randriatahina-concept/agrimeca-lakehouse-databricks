@@ -90,6 +90,16 @@
 						}
 					]
 				}
+			},
+			{
+				"name": "set_load_date",
+				"type": "SetVariable",
+				"dependsOn": [],
+				"policy": {
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": []
 			}
 		],
 		"parameters": {
