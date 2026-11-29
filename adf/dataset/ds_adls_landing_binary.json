@@ -11,13 +11,17 @@
 			},
 			"table": {
 				"type": "string"
+			},
+			"load_date": {
+				"type": "string"
 			}
 		},
 		"annotations": [],
 		"type": "Binary",
 		"typeProperties": {
 			"location": {
-				"type": "AzureBlobFSLocation"
+				"type": "AzureBlobFSLocation",
+				"fileSystem": "landing"
 			}
 		}
 	}
