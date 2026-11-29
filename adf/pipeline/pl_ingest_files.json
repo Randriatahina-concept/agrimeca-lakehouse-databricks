@@ -36,6 +36,10 @@
 											"value": "@concat(variables('v_load_date'),'T00:00:00Z')",
 											"type": "Expression"
 										},
+										"modifiedDatetimeEnd": {
+											"value": "@concat(adddays(variables('v_load_date'),1,'yyyy-MM-dd'),'T00:00:00Z')",
+											"type": "Expression"
+										},
 										"deleteFilesAfterCompletion": false
 									},
 									"formatSettings": {
