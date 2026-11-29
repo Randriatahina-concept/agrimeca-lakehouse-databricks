@@ -6,7 +6,49 @@
 				"type": "string"
 			},
 			"tables": {
-				"type": "array"
+				"type": "array",
+				"defaultValue": [
+					{
+						"source": "legacy",
+						"table": "LEG_FAMILLES"
+					},
+					{
+						"source": "legacy",
+						"table": "LEG_ARTICLES"
+					},
+					{
+						"source": "legacy",
+						"table": "LEG_FOURNISSEURS"
+					},
+					{
+						"source": "legacy",
+						"table": "LEG_CLIENTS"
+					},
+					{
+						"source": "legacy",
+						"table": "LEG_CDE_ACHAT_LIG"
+					},
+					{
+						"source": "legacy",
+						"table": "LEG_CDE_VENTE_LIG"
+					},
+					{
+						"source": "legacy",
+						"table": "LEG_MVT_STOCK"
+					},
+					{
+						"source": "legacy",
+						"table": "LEG_STOCK_CLOTURE"
+					},
+					{
+						"source": "migration",
+						"table": "TRANSCO_ARTICLES"
+					},
+					{
+						"source": "migration",
+						"table": "TRANSCO_DEPOTS"
+					}
+				]
 			}
 		},
 		"annotations": []
