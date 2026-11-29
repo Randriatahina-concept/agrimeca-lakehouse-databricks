@@ -61,7 +61,7 @@
 									"type": "DatasetReference",
 									"parameters": {
 										"folder_path": {
-											"value": "Concat(@item().source,'/', item().tables)",
+											"value": "Concat(@item().source,'/', item().table)",
 											"type": "Expression"
 										}
 									}
@@ -77,7 +77,7 @@
 											"type": "Expression"
 										},
 										"table": {
-											"value": "@item().tables",
+											"value": "@item().table",
 											"type": "Expression"
 										},
 										"load_date": {
