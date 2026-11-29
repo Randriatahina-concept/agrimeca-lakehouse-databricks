@@ -69,7 +69,21 @@
 							"outputs": [
 								{
 									"referenceName": "ds_adls_landing_binary",
-									"type": "DatasetReference"
+									"type": "DatasetReference",
+									"parameters": {
+										"source": {
+											"value": "@item().source",
+											"type": "Expression"
+										},
+										"table": {
+											"value": "@item().tables",
+											"type": "Expression"
+										},
+										"load_date": {
+											"value": "@variables('v_load_date')",
+											"type": "Expression"
+										}
+									}
 								}
 							]
 						}
