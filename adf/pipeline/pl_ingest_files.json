@@ -1,6 +1,11 @@
 {
 	"name": "pl_ingest_files",
 	"properties": {
+		"parameters": {
+			"load_date": {
+				"type": "string"
+			}
+		},
 		"annotations": []
 	}
 }
