@@ -47,6 +47,14 @@
 											"value": "@concat(adddays(variables('v_load_date'),1,'yyyy-MM-dd'),'T00:00:00Z')",
 											"type": "Expression"
 										},
+										"wildcardFolderPath": {
+											"value": "@concat(item().source, '/', item().table)",
+											"type": "Expression"
+										},
+										"wildcardFileName": {
+											"value": "*.csv*",
+											"type": "Expression"
+										},
 										"deleteFilesAfterCompletion": false
 									},
 									"formatSettings": {
@@ -133,6 +141,36 @@
 						"value": "@coalesce(pipeline().parameters.load_date, formatDateTime(utcNow(), 'yyyy-MM-dd'))",
 						"type": "Expression"
 					}
+				}
+			},
+			{
+				"name": "set_return_value",
+				"type": "SetVariable",
+				"dependsOn": [
+					{
+						"activity": "ForEachTables",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"variableName": "pipelineReturnValue",
+					"value": [
+						{
+							"key": "copy_log",
+							"value": {
+								"type": "Expression",
+								"content": "@variables('v_copy_log')"
+							}
+						}
+					],
+					"setSystemVariable": true
 				}
 			}
 		],
