@@ -1,0 +1,25 @@
+{
+	"name": "OnNewFileArrive",
+	"properties": {
+		"description": "Lorsqu'il y des nouveaux fichiers qui arrivent dans ADLS",
+		"annotations": [],
+		"runtimeState": "Started",
+		"pipelines": [
+			{
+				"pipelineReference": {
+					"referenceName": "pl_ingest_files",
+					"type": "PipelineReference"
+				}
+			}
+		],
+		"type": "BlobEventsTrigger",
+		"typeProperties": {
+			"blobPathBeginsWith": "/sources/blobs/",
+			"ignoreEmptyBlobs": true,
+			"scope": "/subscriptions/46c5821a-c160-4794-ac5a-73931555ca4d/resourceGroups/dabricks-wh/providers/Microsoft.Storage/storageAccounts/stagrimecadl",
+			"events": [
+				"Microsoft.Storage.BlobCreated"
+			]
+		}
+	}
+}
