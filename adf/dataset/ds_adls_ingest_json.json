@@ -1,6 +1,7 @@
 {
 	"name": "ds_adls_ingest_json",
 	"properties": {
+		"description": "Fichier listant les tables à ingérer",
 		"linkedServiceName": {
 			"referenceName": "ls_adls_stagrimecadl",
 			"type": "LinkedServiceReference"
