@@ -1,0 +1,33 @@
+{
+	"name": "ds_adls_ingest_json",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_adls_stagrimecadl",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "Json",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobFSLocation",
+				"fileName": "ingest_files.json",
+				"folderPath": "ingest",
+				"fileSystem": "config"
+			}
+		},
+		"schema": {
+			"type": "object",
+			"properties": {
+				"source": {
+					"type": "string"
+				},
+				"table": {
+					"type": "string"
+				},
+				"active": {
+					"type": "boolean"
+				}
+			}
+		}
+	}
+}
