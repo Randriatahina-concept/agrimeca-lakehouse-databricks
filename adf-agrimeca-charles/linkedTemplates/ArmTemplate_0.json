@@ -25,78 +25,6 @@
 	},
 	"resources": [
 		{
-			"name": "[concat(parameters('factoryName'), '/pl_ingest_ecb')]",
-			"type": "Microsoft.DataFactory/factories/pipelines",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"activities": [
-					{
-						"name": "set_load_date",
-						"type": "SetVariable",
-						"dependsOn": [],
-						"policy": {
-							"secureOutput": false,
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"variableName": "v_load_date",
-							"value": {
-								"value": "@coalesce(pipeline().parameters.load_date,formatDateTime(utcNow(),'yyyy-MM-dd'))",
-								"type": "Expression"
-							}
-						}
-					},
-					{
-						"name": "set_start_period",
-						"type": "SetVariable",
-						"dependsOn": [
-							{
-								"activity": "set_load_date",
-								"dependencyConditions": [
-									"Succeeded"
-								]
-							}
-						],
-						"policy": {
-							"secureOutput": false,
-							"secureInput": false
-						},
-						"userProperties": [],
-						"typeProperties": {
-							"variableName": "v_start_period",
-							"value": {
-								"value": "@formatDateTime(addDays(variables('v_load_date'),mul(pipeline().parameters.days_back,-1),'yyyy-MM-dd'))",
-								"type": "Expression"
-							}
-						}
-					}
-				],
-				"policy": {
-					"elapsedTimeMetric": {}
-				},
-				"parameters": {
-					"load_date": {
-						"type": "string"
-					},
-					"days_back": {
-						"type": "int",
-						"defaultValue": 5
-					}
-				},
-				"variables": {
-					"v_load_date": {
-						"type": "String"
-					},
-					"v_start_period": {
-						"type": "String"
-					}
-				},
-				"annotations": []
-			},
-			"dependsOn": []
-		},
-		{
 			"name": "[concat(parameters('factoryName'), '/pl_test_kv')]",
 			"type": "Microsoft.DataFactory/factories/pipelines",
 			"apiVersion": "2018-06-01",
@@ -257,6 +185,580 @@
 			},
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/linkedServices/ls_http_ecb')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_adls_sources_binary')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adls_stagrimecadl",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"folder_path": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "Binary",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"folderPath": {
+							"value": "@dataset().folder_path",
+							"type": "Expression"
+						},
+						"fileSystem": "sources"
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adls_stagrimecadl')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_adls_landing_binary')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adls_stagrimecadl",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"source": {
+						"type": "string"
+					},
+					"table": {
+						"type": "string"
+					},
+					"load_date": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "Binary",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"folderPath": {
+							"value": "@concat(dataset().source,'/',dataset().table,'/load_date=',dataset().load_date)",
+							"type": "Expression"
+						},
+						"fileSystem": "landing"
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adls_stagrimecadl')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_adls_ingest_json')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "Fichier listant les tables à ingérer",
+				"linkedServiceName": {
+					"referenceName": "ls_adls_stagrimecadl",
+					"type": "LinkedServiceReference"
+				},
+				"annotations": [],
+				"type": "Json",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileName": "ingest_files.json",
+						"folderPath": "ingest",
+						"fileSystem": "config"
+					}
+				},
+				"schema": {
+					"type": "object",
+					"properties": {
+						"source": {
+							"type": "string"
+						},
+						"table": {
+							"type": "string"
+						},
+						"active": {
+							"type": "boolean"
+						}
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adls_stagrimecadl')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl_ingest_ecb')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "set_load_date",
+						"type": "SetVariable",
+						"dependsOn": [],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "v_load_date",
+							"value": {
+								"value": "@coalesce(pipeline().parameters.load_date,formatDateTime(utcNow(),'yyyy-MM-dd'))",
+								"type": "Expression"
+							}
+						}
+					},
+					{
+						"name": "set_start_period",
+						"type": "SetVariable",
+						"dependsOn": [
+							{
+								"activity": "set_load_date",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "v_start_period",
+							"value": {
+								"value": "@addDays(variables('v_load_date'), mul(pipeline().parameters.days_back, -1), 'yyyy-MM-dd')",
+								"type": "Expression"
+							}
+						}
+					},
+					{
+						"name": "copy_ecb_to_landing",
+						"type": "Copy",
+						"dependsOn": [
+							{
+								"activity": "set_start_period",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "DelimitedTextSource",
+								"storeSettings": {
+									"type": "HttpReadSettings",
+									"requestMethod": "GET"
+								},
+								"formatSettings": {
+									"type": "DelimitedTextReadSettings"
+								}
+							},
+							"sink": {
+								"type": "DelimitedTextSink",
+								"storeSettings": {
+									"type": "AzureBlobFSWriteSettings"
+								},
+								"formatSettings": {
+									"type": "DelimitedTextWriteSettings",
+									"quoteAllText": true,
+									"fileExtension": ".txt"
+								}
+							},
+							"enableStaging": false,
+							"dataIntegrationUnits": 4,
+							"translator": {
+								"type": "TabularTranslator",
+								"typeConversion": true,
+								"typeConversionSettings": {
+									"allowDataTruncation": true,
+									"treatBooleanAsNumber": false
+								}
+							}
+						},
+						"inputs": [
+							{
+								"referenceName": "ds_http_csv",
+								"type": "DatasetReference",
+								"parameters": {
+									"relative_url": {
+										"value": "@concat('data/EXR/D.USD+GBP+BRL+INR+PLN+CAD.EUR.SP00.A?startPeriod=',variables('v_start_period'),'&endPeriod=',variables('v_load_date'),'&format=csvdata')",
+										"type": "Expression"
+									}
+								}
+							}
+						],
+						"outputs": [
+							{
+								"referenceName": "ds_adls_landing_csvgz",
+								"type": "DatasetReference",
+								"parameters": {
+									"source": "ecb",
+									"table": "exchange_rates",
+									"file_name": {
+										"value": "@concat('ecb_exr_',variables('v_load_date'),'.csv.gz')",
+										"type": "Expression"
+									},
+									"load_date": {
+										"value": "@variables('v_load_date')",
+										"type": "Expression"
+									}
+								}
+							}
+						]
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"load_date": {
+						"type": "string"
+					},
+					"days_back": {
+						"type": "int",
+						"defaultValue": 5
+					}
+				},
+				"variables": {
+					"v_load_date": {
+						"type": "String"
+					},
+					"v_start_period": {
+						"type": "String"
+					}
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_http_csv')]",
+				"[concat(variables('factoryId'), '/datasets/ds_adls_landing_csvgz')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl_ingest_files')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "ForEachTables",
+						"type": "ForEach",
+						"dependsOn": [
+							{
+								"activity": "flt_active_tables",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"items": {
+								"value": "@activity('flt_active_tables').output.Value",
+								"type": "Expression"
+							},
+							"batchCount": 4,
+							"activities": [
+								{
+									"name": "copy_files_to_landing",
+									"type": "Copy",
+									"dependsOn": [],
+									"policy": {
+										"timeout": "0.12:00:00",
+										"retry": 1,
+										"retryIntervalInSeconds": 30,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"source": {
+											"type": "BinarySource",
+											"storeSettings": {
+												"type": "AzureBlobFSReadSettings",
+												"recursive": true,
+												"modifiedDatetimeStart": {
+													"value": "@concat(variables('v_load_date'),'T00:00:00Z')",
+													"type": "Expression"
+												},
+												"modifiedDatetimeEnd": {
+													"value": "@concat(adddays(variables('v_load_date'),1,'yyyy-MM-dd'),'T00:00:00Z')",
+													"type": "Expression"
+												},
+												"wildcardFolderPath": {
+													"value": "@concat(item().source, '/', item().table)",
+													"type": "Expression"
+												},
+												"wildcardFileName": {
+													"value": "*.csv*",
+													"type": "Expression"
+												},
+												"deleteFilesAfterCompletion": false
+											},
+											"formatSettings": {
+												"type": "BinaryReadSettings"
+											}
+										},
+										"sink": {
+											"type": "BinarySink",
+											"storeSettings": {
+												"type": "AzureBlobFSWriteSettings",
+												"copyBehavior": "PreserveHierarchy"
+											}
+										},
+										"enableStaging": false
+									},
+									"inputs": [
+										{
+											"referenceName": "ds_adls_sources_binary",
+											"type": "DatasetReference",
+											"parameters": {
+												"folder_path": {
+													"value": "@concat(item().source,'/', item().table)",
+													"type": "Expression"
+												}
+											}
+										}
+									],
+									"outputs": [
+										{
+											"referenceName": "ds_adls_landing_binary",
+											"type": "DatasetReference",
+											"parameters": {
+												"source": {
+													"value": "@item().source",
+													"type": "Expression"
+												},
+												"table": {
+													"value": "@item().table",
+													"type": "Expression"
+												},
+												"load_date": {
+													"value": "@variables('v_load_date')",
+													"type": "Expression"
+												}
+											}
+										}
+									]
+								},
+								{
+									"name": "append_to-v_copy_log",
+									"type": "AppendVariable",
+									"dependsOn": [
+										{
+											"activity": "copy_files_to_landing",
+											"dependencyConditions": [
+												"Succeeded"
+											]
+										}
+									],
+									"userProperties": [],
+									"typeProperties": {
+										"variableName": "v_copy_log",
+										"value": {
+											"value": "@json(concat(\n  '{\"table\":\"', item().table,\n  '\",\"files\":', string(activity('copy_files_to_landing').output.filesWritten),\n  ',\"bytes\":',  string(activity('copy_files_to_landing').output.dataWritten),\n  '}'\n))",
+											"type": "Expression"
+										}
+									}
+								}
+							]
+						}
+					},
+					{
+						"name": "set_load_date",
+						"type": "SetVariable",
+						"dependsOn": [],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "v_load_date",
+							"value": {
+								"value": "@coalesce(pipeline().parameters.load_date, formatDateTime(utcNow(), 'yyyy-MM-dd'))",
+								"type": "Expression"
+							}
+						}
+					},
+					{
+						"name": "set_return_value",
+						"type": "SetVariable",
+						"dependsOn": [
+							{
+								"activity": "ForEachTables",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "pipelineReturnValue",
+							"value": [
+								{
+									"key": "copy_log",
+									"value": {
+										"type": "Expression",
+										"content": "@variables('v_copy_log')"
+									}
+								}
+							],
+							"setSystemVariable": true
+						}
+					},
+					{
+						"name": "lkp_ingest_config",
+						"type": "Lookup",
+						"dependsOn": [
+							{
+								"activity": "set_load_date",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "JsonSource",
+								"storeSettings": {
+									"type": "AzureBlobFSReadSettings",
+									"recursive": true,
+									"enablePartitionDiscovery": false
+								},
+								"formatSettings": {
+									"type": "JsonReadSettings"
+								}
+							},
+							"dataset": {
+								"referenceName": "ds_adls_ingest_json",
+								"type": "DatasetReference",
+								"parameters": {}
+							},
+							"firstRowOnly": false
+						}
+					},
+					{
+						"name": "flt_active_tables",
+						"type": "Filter",
+						"dependsOn": [
+							{
+								"activity": "lkp_ingest_config",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"items": {
+								"value": "@activity('lkp_ingest_config').output.value",
+								"type": "Expression"
+							},
+							"condition": {
+								"value": "@equals(item().active,true)",
+								"type": "Expression"
+							}
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"load_date": {
+						"type": "string"
+					},
+					"tables": {
+						"type": "array",
+						"defaultValue": [
+							{
+								"source": "legacy",
+								"table": "LEG_FAMILLES"
+							},
+							{
+								"source": "legacy",
+								"table": "LEG_ARTICLES"
+							},
+							{
+								"source": "legacy",
+								"table": "LEG_FOURNISSEURS"
+							},
+							{
+								"source": "legacy",
+								"table": "LEG_CLIENTS"
+							},
+							{
+								"source": "legacy",
+								"table": "LEG_CDE_ACHAT_LIG"
+							},
+							{
+								"source": "legacy",
+								"table": "LEG_CDE_VENTE_LIG"
+							},
+							{
+								"source": "legacy",
+								"table": "LEG_MVT_STOCK"
+							},
+							{
+								"source": "legacy",
+								"table": "LEG_STOCK_CLOTURE"
+							},
+							{
+								"source": "migration",
+								"table": "TRANSCO_ARTICLES"
+							},
+							{
+								"source": "migration",
+								"table": "TRANSCO_DEPOTS"
+							}
+						]
+					}
+				},
+				"variables": {
+					"v_load_date": {
+						"type": "String"
+					},
+					"v_copy_log": {
+						"type": "Array"
+					}
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_adls_ingest_json')]",
+				"[concat(variables('factoryId'), '/datasets/ds_adls_sources_binary')]",
+				"[concat(variables('factoryId'), '/datasets/ds_adls_landing_binary')]"
 			]
 		}
 	]
