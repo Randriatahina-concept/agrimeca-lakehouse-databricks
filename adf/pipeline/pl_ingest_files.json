@@ -7,7 +7,7 @@
 				"type": "ForEach",
 				"dependsOn": [
 					{
-						"activity": "Filter1",
+						"activity": "flt_active_tables",
 						"dependencyConditions": [
 							"Succeeded"
 						]
@@ -16,7 +16,7 @@
 				"userProperties": [],
 				"typeProperties": {
 					"items": {
-						"value": "@pipeline().parameters.tables",
+						"value": "@activity('flt_active_tables').output.Value",
 						"type": "Expression"
 					},
 					"batchCount": 4,
@@ -212,7 +212,7 @@
 				}
 			},
 			{
-				"name": "Filter1",
+				"name": "flt_active_tables",
 				"type": "Filter",
 				"dependsOn": [
 					{
@@ -222,7 +222,17 @@
 						]
 					}
 				],
-				"userProperties": []
+				"userProperties": [],
+				"typeProperties": {
+					"items": {
+						"value": "@activity('lkp_ingest_config').output.value",
+						"type": "Expression"
+					},
+					"condition": {
+						"value": "@equals(item().active,true)",
+						"type": "Expression"
+					}
+				}
 			}
 		],
 		"parameters": {
