@@ -1,6 +1,16 @@
 {
 	"name": "pl_ingest_sap",
 	"properties": {
+		"parameters": {
+			"load_date": {
+				"type": "string"
+			}
+		},
+		"variables": {
+			"v_load": {
+				"type": "String"
+			}
+		},
 		"annotations": []
 	}
 }
