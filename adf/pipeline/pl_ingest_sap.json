@@ -41,6 +41,7 @@
 				"typeProperties": {
 					"source": {
 						"type": "AzureSqlSource",
+						"sqlReaderQuery": "SELECT table_name, load_mode, watermark_column, watermark_format, watermark_value from ctl.watermark",
 						"queryTimeout": "02:00:00",
 						"partitionOption": "None"
 					},
