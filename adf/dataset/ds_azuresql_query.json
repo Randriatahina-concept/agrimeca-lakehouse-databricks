@@ -1,0 +1,12 @@
+{
+	"name": "ds_azuresql_query",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_azuresql_agrimeca_sap",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "AzureSqlTable",
+		"schema": []
+	}
+}
