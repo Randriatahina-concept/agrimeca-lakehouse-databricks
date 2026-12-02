@@ -11,6 +11,14 @@
 			"type": "string",
 			"defaultValue": "https://stagrimecadl.dfs.core.windows.net/"
 		},
+		"ls_azuresql_agrimeca_sap_properties_typeProperties_server": {
+			"type": "string",
+			"defaultValue": "agrimeca-server.database.windows.net"
+		},
+		"ls_azuresql_agrimeca_sap_properties_typeProperties_database": {
+			"type": "string",
+			"defaultValue": "agrimeca-sap"
+		},
 		"ls_http_ecb_properties_typeProperties_url": {
 			"type": "string",
 			"defaultValue": "https://data-api.ecb.europa.eu/service/"
@@ -18,6 +26,10 @@
 		"ls_kv_agrimeca_properties_typeProperties_baseUrl": {
 			"type": "string",
 			"defaultValue": "https://kv-agrimeca-8033.vault.azure.net/"
+		},
+		"OnNewFileArrive_properties_typeProperties_scope": {
+			"type": "string",
+			"defaultValue": "/subscriptions/46c5821a-c160-4794-ac5a-73931555ca4d/resourceGroups/dabricks-wh/providers/Microsoft.Storage/storageAccounts/stagrimecadl"
 		}
 	},
 	"variables": {
@@ -75,6 +87,23 @@
 			"dependsOn": []
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/ls_azuresql_agrimeca_sap')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "AzureSqlDatabase",
+				"typeProperties": {
+					"server": "[parameters('ls_azuresql_agrimeca_sap_properties_typeProperties_server')]",
+					"database": "[parameters('ls_azuresql_agrimeca_sap_properties_typeProperties_database')]",
+					"encrypt": "mandatory",
+					"trustServerCertificate": false,
+					"authenticationType": "SystemAssignedManagedIdentity"
+				}
+			},
+			"dependsOn": []
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/ls_http_ecb')]",
 			"type": "Microsoft.DataFactory/factories/linkedServices",
 			"apiVersion": "2018-06-01",
@@ -101,6 +130,82 @@
 				}
 			},
 			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_adls_ingest_json')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "Fichier listant les tables à ingérer",
+				"linkedServiceName": {
+					"referenceName": "ls_adls_stagrimecadl",
+					"type": "LinkedServiceReference"
+				},
+				"annotations": [],
+				"type": "Json",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileName": "ingest_files.json",
+						"folderPath": "ingest",
+						"fileSystem": "config"
+					}
+				},
+				"schema": {
+					"type": "object",
+					"properties": {
+						"source": {
+							"type": "string"
+						},
+						"table": {
+							"type": "string"
+						},
+						"active": {
+							"type": "boolean"
+						}
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adls_stagrimecadl')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_adls_landing_binary')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adls_stagrimecadl",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"source": {
+						"type": "string"
+					},
+					"table": {
+						"type": "string"
+					},
+					"load_date": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "Binary",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"folderPath": {
+							"value": "@concat(dataset().source,'/',dataset().table,'/load_date=',dataset().load_date)",
+							"type": "Expression"
+						},
+						"fileSystem": "landing"
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adls_stagrimecadl')]"
+			]
 		},
 		{
 			"name": "[concat(parameters('factoryName'), '/ds_adls_landing_csvgz')]",
@@ -153,6 +258,55 @@
 			]
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/ds_adls_sources_binary')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adls_stagrimecadl",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"folder_path": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "Binary",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"folderPath": {
+							"value": "@dataset().folder_path",
+							"type": "Expression"
+						},
+						"fileSystem": "sources"
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adls_stagrimecadl')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_azuresql_query')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_azuresql_agrimeca_sap",
+					"type": "LinkedServiceReference"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [],
+				"typeProperties": {}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_azuresql_agrimeca_sap')]"
+			]
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/ds_http_csv')]",
 			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
@@ -185,113 +339,6 @@
 			},
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/linkedServices/ls_http_ecb')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/ds_adls_sources_binary')]",
-			"type": "Microsoft.DataFactory/factories/datasets",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"linkedServiceName": {
-					"referenceName": "ls_adls_stagrimecadl",
-					"type": "LinkedServiceReference"
-				},
-				"parameters": {
-					"folder_path": {
-						"type": "string"
-					}
-				},
-				"annotations": [],
-				"type": "Binary",
-				"typeProperties": {
-					"location": {
-						"type": "AzureBlobFSLocation",
-						"folderPath": {
-							"value": "@dataset().folder_path",
-							"type": "Expression"
-						},
-						"fileSystem": "sources"
-					}
-				}
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/ls_adls_stagrimecadl')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/ds_adls_landing_binary')]",
-			"type": "Microsoft.DataFactory/factories/datasets",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"linkedServiceName": {
-					"referenceName": "ls_adls_stagrimecadl",
-					"type": "LinkedServiceReference"
-				},
-				"parameters": {
-					"source": {
-						"type": "string"
-					},
-					"table": {
-						"type": "string"
-					},
-					"load_date": {
-						"type": "string"
-					}
-				},
-				"annotations": [],
-				"type": "Binary",
-				"typeProperties": {
-					"location": {
-						"type": "AzureBlobFSLocation",
-						"folderPath": {
-							"value": "@concat(dataset().source,'/',dataset().table,'/load_date=',dataset().load_date)",
-							"type": "Expression"
-						},
-						"fileSystem": "landing"
-					}
-				}
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/ls_adls_stagrimecadl')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/ds_adls_ingest_json')]",
-			"type": "Microsoft.DataFactory/factories/datasets",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"description": "Fichier listant les tables à ingérer",
-				"linkedServiceName": {
-					"referenceName": "ls_adls_stagrimecadl",
-					"type": "LinkedServiceReference"
-				},
-				"annotations": [],
-				"type": "Json",
-				"typeProperties": {
-					"location": {
-						"type": "AzureBlobFSLocation",
-						"fileName": "ingest_files.json",
-						"folderPath": "ingest",
-						"fileSystem": "config"
-					}
-				},
-				"schema": {
-					"type": "object",
-					"properties": {
-						"source": {
-							"type": "string"
-						},
-						"table": {
-							"type": "string"
-						},
-						"active": {
-							"type": "boolean"
-						}
-					}
-				}
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/ls_adls_stagrimecadl')]"
 			]
 		},
 		{
@@ -686,7 +733,7 @@
 								"type": "Expression"
 							},
 							"condition": {
-								"value": "@equals(item().active,true)",
+								"value": "@equals(coalesce(item()?.active, false), true)",
 								"type": "Expression"
 							}
 						}
@@ -759,6 +806,114 @@
 				"[concat(variables('factoryId'), '/datasets/ds_adls_ingest_json')]",
 				"[concat(variables('factoryId'), '/datasets/ds_adls_sources_binary')]",
 				"[concat(variables('factoryId'), '/datasets/ds_adls_landing_binary')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl_ingest_sap')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "set_load_date",
+						"type": "SetVariable",
+						"dependsOn": [],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "v_load_date",
+							"value": {
+								"value": "@coalesce(pipeline().parameters.load_date, formatDateTime(utcNow(), 'yyyy-MM-dd'))",
+								"type": "Expression"
+							}
+						}
+					},
+					{
+						"name": "lkp_watermarks",
+						"type": "Lookup",
+						"dependsOn": [
+							{
+								"activity": "set_load_date",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "AzureSqlSource",
+								"sqlReaderQuery": "SELECT table_name, load_mode, watermark_column, watermark_format, watermark_value from ctl.watermark",
+								"queryTimeout": "02:00:00",
+								"partitionOption": "None"
+							},
+							"dataset": {
+								"referenceName": "ds_azuresql_query",
+								"type": "DatasetReference",
+								"parameters": {}
+							},
+							"firstRowOnly": false
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"load_date": {
+						"type": "string"
+					}
+				},
+				"variables": {
+					"v_load_date": {
+						"type": "String"
+					}
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_azuresql_query')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/OnNewFileArrive')]",
+			"type": "Microsoft.DataFactory/factories/triggers",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "Lorsqu'il y des nouveaux fichiers qui arrivent dans ADLS",
+				"annotations": [],
+				"runtimeState": "Stopped",
+				"pipelines": [
+					{
+						"pipelineReference": {
+							"referenceName": "pl_ingest_files",
+							"type": "PipelineReference"
+						},
+						"parameters": {}
+					}
+				],
+				"type": "BlobEventsTrigger",
+				"typeProperties": {
+					"blobPathBeginsWith": "/sources/blobs/",
+					"ignoreEmptyBlobs": true,
+					"scope": "[parameters('OnNewFileArrive_properties_typeProperties_scope')]",
+					"events": [
+						"Microsoft.Storage.BlobCreated"
+					]
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/pipelines/pl_ingest_files')]"
 			]
 		}
 	]

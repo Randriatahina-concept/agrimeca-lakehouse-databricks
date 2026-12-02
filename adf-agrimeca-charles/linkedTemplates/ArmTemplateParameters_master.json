@@ -8,11 +8,20 @@
 		"ls_adls_stagrimecadl_properties_typeProperties_url": {
 			"value": "https://stagrimecadl.dfs.core.windows.net/"
 		},
+		"ls_azuresql_agrimeca_sap_properties_typeProperties_server": {
+			"value": "agrimeca-server.database.windows.net"
+		},
+		"ls_azuresql_agrimeca_sap_properties_typeProperties_database": {
+			"value": "agrimeca-sap"
+		},
 		"ls_http_ecb_properties_typeProperties_url": {
 			"value": "https://data-api.ecb.europa.eu/service/"
 		},
 		"ls_kv_agrimeca_properties_typeProperties_baseUrl": {
 			"value": "https://kv-agrimeca-8033.vault.azure.net/"
+		},
+		"OnNewFileArrive_properties_typeProperties_scope": {
+			"value": "/subscriptions/46c5821a-c160-4794-ac5a-73931555ca4d/resourceGroups/dabricks-wh/providers/Microsoft.Storage/storageAccounts/stagrimecadl"
 		},
 		"containerUri": {
 			"value": ""
