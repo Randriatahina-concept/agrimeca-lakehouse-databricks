@@ -1,0 +1,14 @@
+{
+	"name": "ls_azuresql_agrimeca_sap",
+	"properties": {
+		"annotations": [],
+		"type": "AzureSqlDatabase",
+		"typeProperties": {
+			"server": "agrimeca-server.database.windows.net",
+			"database": "agrimeca-sap",
+			"encrypt": "mandatory",
+			"trustServerCertificate": false,
+			"authenticationType": "SystemAssignedManagedIdentity"
+		}
+	}
+}
