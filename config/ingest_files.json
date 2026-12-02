@@ -1,0 +1,14 @@
+[
+  {"source": "legacy",    "table": "LEG_FAMILLES",      "active": true},
+  {"source": "legacy",    "table": "LEG_ARTICLES",      "active": true},
+  {"source": "legacy",    "table": "LEG_FOURNISSEURS",  "active": true},
+  {"source": "legacy",    "table": "LEG_CLIENTS",       "active": true},
+  {"source": "legacy",    "table": "LEG_CDE_ACHAT_LIG", "active": true},
+  {"source": "legacy",    "table": "LEG_CDE_VENTE_LIG", "active": true},
+  {"source": "legacy",    "table": "LEG_MVT_STOCK",     "active": true},
+  {"source": "legacy",    "table": "LEG_STOCK_CLOTURE", "active": true},
+  {"source": "migration", "table": "TRANSCO_ARTICLES",  "active": true},
+  {"source": "migration", "table": "TRANSCO_DEPOTS",    "active": true},
+  {"source": "mes", "table": "machine_telemetry", "active": true},
+  {"source": "mes", "table": "machines",          "active": true}
+]
