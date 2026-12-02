@@ -1,13 +1,29 @@
 {
 	"name": "pl_ingest_sap",
 	"properties": {
+		"activities": [
+			{
+				"name": "set_load_date",
+				"type": "SetVariable",
+				"dependsOn": [],
+				"policy": {
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"variableName": "v_load_date",
+					"value": ""
+				}
+			}
+		],
 		"parameters": {
 			"load_date": {
 				"type": "string"
 			}
 		},
 		"variables": {
-			"v_load": {
+			"v_load_date": {
 				"type": "String"
 			}
 		},
