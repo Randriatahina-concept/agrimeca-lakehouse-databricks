@@ -51,6 +51,44 @@
 					},
 					"firstRowOnly": false
 				}
+			},
+			{
+				"name": "ForEachSapTables",
+				"type": "ForEach",
+				"dependsOn": [
+					{
+						"activity": "lkp_watermarks",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"items": {
+						"value": "@activity('lkp_watermarks').output.value",
+						"type": "Expression"
+					},
+					"activities": [
+						{
+							"name": "set_test_query",
+							"type": "SetVariable",
+							"dependsOn": [],
+							"policy": {
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"variableName": "v_test_query",
+								"value": {
+									"value": "@if(equals(item().load_mode, 'full'), concat('SELECT * FROM sap.', item().table_name), concat('SELECT * FROM sap.', item().table_name, ' WHERE ', item().watermark_column, ' > ''', item().watermark_value, '''', ' AND ', item().watermark_column, ' <= ''', formatDateTime(variables('v_load_date'), 'yyyyMMdd'), if(equals(item().watermark_format, 'yyyyMMddHHmmss'), '235959', ''), ''''))",
+									"type": "Expression"
+								}
+							}
+						}
+					]
+				}
 			}
 		],
 		"parameters": {
@@ -60,6 +98,9 @@
 		},
 		"variables": {
 			"v_load_date": {
+				"type": "String"
+			},
+			"v_test_query": {
 				"type": "String"
 			}
 		},
