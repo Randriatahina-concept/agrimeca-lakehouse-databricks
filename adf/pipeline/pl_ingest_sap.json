@@ -92,12 +92,52 @@
 									"queryTimeout": "02:00:00",
 									"partitionOption": "None"
 								},
-								"enableStaging": false
+								"sink": {
+									"type": "DelimitedTextSink",
+									"storeSettings": {
+										"type": "AzureBlobFSWriteSettings"
+									},
+									"formatSettings": {
+										"type": "DelimitedTextWriteSettings",
+										"quoteAllText": true,
+										"fileExtension": ".txt"
+									}
+								},
+								"enableStaging": false,
+								"translator": {
+									"type": "TabularTranslator",
+									"typeConversion": true,
+									"typeConversionSettings": {
+										"allowDataTruncation": true,
+										"treatBooleanAsNumber": false
+									}
+								}
 							},
 							"inputs": [
 								{
 									"referenceName": "ds_azuresql_query",
 									"type": "DatasetReference"
+								}
+							],
+							"outputs": [
+								{
+									"referenceName": "ds_adls_landing_csvgz",
+									"type": "DatasetReference",
+									"parameters": {
+										"source": "sap",
+										"table": {
+											"value": "@item().table_name",
+											"type": "Expression"
+										},
+										"file_name": {
+											"value": "@concat(item().table_name, '_', if(equals(item().load_mode, 'full'), 'full', concat(item().watermark_value, '-', formatDateTime(variables('v_load_date'), 'yyyyMMdd'))), '.csv.gz')",
+											"type": "Expression"
+										},
+										"load_date": {
+											"value": "@variables('v_load_date')",
+											"type": "Expression"
+										}
+									}
 								}
 							]
 						},
