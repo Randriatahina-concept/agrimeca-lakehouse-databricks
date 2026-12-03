@@ -32,7 +32,7 @@
 				],
 				"policy": {
 					"timeout": "0.12:00:00",
-					"retry": 0,
+					"retry": 3,
 					"retryIntervalInSeconds": 30,
 					"secureOutput": false,
 					"secureInput": false
@@ -53,7 +53,7 @@
 				}
 			},
 			{
-				"name": "ForEachSapTables",
+				"name": "ForEacSapTables",
 				"type": "ForEach",
 				"dependsOn": [
 					{
@@ -71,20 +71,95 @@
 					},
 					"activities": [
 						{
-							"name": "set_test_query",
-							"type": "SetVariable",
+							"name": "copy_sap_to_landing",
+							"type": "Copy",
 							"dependsOn": [],
 							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 2,
+								"retryIntervalInSeconds": 60,
 								"secureOutput": false,
 								"secureInput": false
 							},
 							"userProperties": [],
 							"typeProperties": {
-								"variableName": "v_test_query",
-								"value": {
-									"value": "@if(equals(item().load_mode, 'full'), concat('SELECT * FROM sap.', item().table_name), concat('SELECT * FROM sap.', item().table_name, ' WHERE ', item().watermark_column, ' > ''', item().watermark_value, '''', ' AND ', item().watermark_column, ' <= ''', formatDateTime(variables('v_load_date'), 'yyyyMMdd'), if(equals(item().watermark_format, 'yyyyMMddHHmmss'), '235959', ''), ''''))",
-									"type": "Expression"
+								"source": {
+									"type": "AzureSqlSource",
+									"sqlReaderQuery": {
+										"value": "@if(equals(item().load_mode, 'full'), concat('SELECT * FROM sap.', item().table_name), concat('SELECT * FROM sap.', item().table_name, ' WHERE ', item().watermark_column, ' > ''', item().watermark_value, '''', ' AND ', item().watermark_column, ' <= ''', formatDateTime(variables('v_load_date'), 'yyyyMMdd'), if(equals(item().watermark_format, 'yyyyMMddHHmmss'), '235959', ''), ''''))",
+										"type": "Expression"
+									},
+									"queryTimeout": "02:00:00",
+									"partitionOption": "None"
+								},
+								"enableStaging": false
+							},
+							"inputs": [
+								{
+									"referenceName": "ds_azuresql_query",
+									"type": "DatasetReference"
 								}
+							]
+						},
+						{
+							"name": "p_set_watermark",
+							"type": "SqlServerStoredProcedure",
+							"dependsOn": [
+								{
+									"activity": "copy_sap_to_landing",
+									"dependencyConditions": [
+										"Succeeded"
+									]
+								}
+							],
+							"policy": {
+								"timeout": "0.12:00:00",
+								"retry": 0,
+								"retryIntervalInSeconds": 30,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"storedProcedureName": "[ctl].[usp_set_watermark]",
+								"storedProcedureParameters": {
+									"copied_count": {
+										"value": {
+											"value": "@activity('copy_sap_to_landing').output.rowsCopied",
+											"type": "Expression"
+										},
+										"type": "Int64"
+									},
+									"run_id": {
+										"value": {
+											"value": "@pipeline().RunId",
+											"type": "Expression"
+										},
+										"type": "String"
+									},
+									"source_system": {
+										"value": "sap",
+										"type": "String"
+									},
+									"table_name": {
+										"value": {
+											"value": "@item().table_name",
+											"type": "Expression"
+										},
+										"type": "String"
+									},
+									"watermark_value": {
+										"value": {
+											"value": "@if(equals(item().load_mode, 'full'), item().watermark_value, concat(formatDateTime(variables('v_load_date'), 'yyyyMMdd'), if(equals(item().watermark_format, 'yyyyMMddHHmmss'), '235959', '')))",
+											"type": "Expression"
+										},
+										"type": "String"
+									}
+								}
+							},
+							"linkedServiceName": {
+								"referenceName": "ls_azuresql_agrimeca_sap",
+								"type": "LinkedServiceReference"
 							}
 						}
 					]
