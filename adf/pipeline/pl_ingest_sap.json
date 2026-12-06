@@ -53,7 +53,7 @@
 				}
 			},
 			{
-				"name": "ForEacSapTables",
+				"name": "ForEachSapTables",
 				"type": "ForEach",
 				"dependsOn": [
 					{
@@ -69,6 +69,7 @@
 						"value": "@activity('lkp_watermarks').output.value",
 						"type": "Expression"
 					},
+					"batchCount": 4,
 					"activities": [
 						{
 							"name": "copy_sap_to_landing",
