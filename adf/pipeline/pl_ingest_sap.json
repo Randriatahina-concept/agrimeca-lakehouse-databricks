@@ -219,12 +219,42 @@
 							"typeProperties": {
 								"variableName": "v_copy_log",
 								"value": {
-									"value": "@json(concat(\n  '{\"table\":\"', item().table,\n  '\",\"files\":', string(activity('copy_sap_to_landing').output.filesWritten),\n  ',\"bytes\":',  string(activity('copy_sap_to_landing').output.dataWritten),\n  '}'\n))",
+									"value": "@json(concat('{\"table\":\"', item().table_name, '\",\"mode\":\"', item().load_mode, '\",\"rows\":', string(activity('copy_sap_to_landing').output.rowsCopied), ',\"seconds\":', string(activity('copy_sap_to_landing').output.copyDuration), '}'))",
 									"type": "Expression"
 								}
 							}
 						}
 					]
+				}
+			},
+			{
+				"name": "set_return_value",
+				"type": "SetVariable",
+				"dependsOn": [
+					{
+						"activity": "ForEachSapTables",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"variableName": "pipelineReturnValue",
+					"value": [
+						{
+							"key": "copy_log",
+							"value": {
+								"type": "Expression",
+								"content": "@variables('v_copy_log')"
+							}
+						}
+					],
+					"setSystemVariable": true
 				}
 			}
 		],
