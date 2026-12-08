@@ -539,7 +539,7 @@
 						],
 						"policy": {
 							"timeout": "0.12:00:00",
-							"retry": 0,
+							"retry": 3,
 							"retryIntervalInSeconds": 30,
 							"secureOutput": false,
 							"secureInput": false
@@ -559,6 +559,351 @@
 							},
 							"firstRowOnly": false
 						}
+					},
+					{
+						"name": "ForEachSapTables",
+						"type": "ForEach",
+						"dependsOn": [
+							{
+								"activity": "lkp_watermarks",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"items": {
+								"value": "@activity('lkp_watermarks').output.value",
+								"type": "Expression"
+							},
+							"batchCount": 4,
+							"activities": [
+								{
+									"name": "copy_sap_to_landing",
+									"type": "Copy",
+									"dependsOn": [],
+									"policy": {
+										"timeout": "0.12:00:00",
+										"retry": 2,
+										"retryIntervalInSeconds": 60,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"source": {
+											"type": "AzureSqlSource",
+											"sqlReaderQuery": {
+												"value": "@if(equals(item().load_mode, 'full'), concat('SELECT * FROM sap.', item().table_name), concat('SELECT * FROM sap.', item().table_name, ' WHERE ', item().watermark_column, ' > ''', item().watermark_value, '''', ' AND ', item().watermark_column, ' <= ''', formatDateTime(variables('v_load_date'), 'yyyyMMdd'), if(equals(item().watermark_format, 'yyyyMMddHHmmss'), '235959', ''), ''''))",
+												"type": "Expression"
+											},
+											"queryTimeout": "02:00:00",
+											"partitionOption": "None"
+										},
+										"sink": {
+											"type": "DelimitedTextSink",
+											"storeSettings": {
+												"type": "AzureBlobFSWriteSettings"
+											},
+											"formatSettings": {
+												"type": "DelimitedTextWriteSettings",
+												"quoteAllText": true,
+												"fileExtension": ".txt"
+											}
+										},
+										"enableStaging": false,
+										"translator": {
+											"type": "TabularTranslator",
+											"typeConversion": true,
+											"typeConversionSettings": {
+												"allowDataTruncation": true,
+												"treatBooleanAsNumber": false
+											}
+										}
+									},
+									"inputs": [
+										{
+											"referenceName": "ds_azuresql_query",
+											"type": "DatasetReference",
+											"parameters": {}
+										}
+									],
+									"outputs": [
+										{
+											"referenceName": "ds_adls_landing_csvgz",
+											"type": "DatasetReference",
+											"parameters": {
+												"source": "sap",
+												"table": {
+													"value": "@item().table_name",
+													"type": "Expression"
+												},
+												"file_name": {
+													"value": "@concat(item().table_name, '_', if(equals(item().load_mode, 'full'), 'full', concat(item().watermark_value, '-', formatDateTime(variables('v_load_date'), 'yyyyMMdd'))), '.csv.gz')",
+													"type": "Expression"
+												},
+												"load_date": {
+													"value": "@variables('v_load_date')",
+													"type": "Expression"
+												}
+											}
+										}
+									]
+								},
+								{
+									"name": "p_set_watermark",
+									"type": "SqlServerStoredProcedure",
+									"dependsOn": [
+										{
+											"activity": "copy_sap_to_landing",
+											"dependencyConditions": [
+												"Succeeded"
+											]
+										}
+									],
+									"policy": {
+										"timeout": "0.12:00:00",
+										"retry": 0,
+										"retryIntervalInSeconds": 30,
+										"secureOutput": false,
+										"secureInput": false
+									},
+									"userProperties": [],
+									"typeProperties": {
+										"storedProcedureName": "[[ctl].[usp_set_watermark]",
+										"storedProcedureParameters": {
+											"copied_count": {
+												"value": {
+													"value": "@activity('copy_sap_to_landing').output.rowsCopied",
+													"type": "Expression"
+												},
+												"type": "Int64"
+											},
+											"run_id": {
+												"value": {
+													"value": "@pipeline().RunId",
+													"type": "Expression"
+												},
+												"type": "String"
+											},
+											"source_system": {
+												"value": "sap",
+												"type": "String"
+											},
+											"table_name": {
+												"value": {
+													"value": "@item().table_name",
+													"type": "Expression"
+												},
+												"type": "String"
+											},
+											"watermark_value": {
+												"value": {
+													"value": "@if(equals(item().load_mode, 'full'), item().watermark_value, concat(formatDateTime(variables('v_load_date'), 'yyyyMMdd'), if(equals(item().watermark_format, 'yyyyMMddHHmmss'), '235959', '')))",
+													"type": "Expression"
+												},
+												"type": "String"
+											}
+										}
+									},
+									"linkedServiceName": {
+										"referenceName": "ls_azuresql_agrimeca_sap",
+										"type": "LinkedServiceReference"
+									}
+								},
+								{
+									"name": "append_to_v_copy_log",
+									"description": "Log des lignes de tables copiées",
+									"type": "AppendVariable",
+									"dependsOn": [
+										{
+											"activity": "p_set_watermark",
+											"dependencyConditions": [
+												"Succeeded"
+											]
+										}
+									],
+									"userProperties": [],
+									"typeProperties": {
+										"variableName": "v_copy_log",
+										"value": {
+											"value": "@json(concat('{\"table\":\"', item().table_name, '\",\"mode\":\"', item().load_mode, '\",\"rows\":', string(activity('copy_sap_to_landing').output.rowsCopied), ',\"seconds\":', string(activity('copy_sap_to_landing').output.copyDuration), '}'))",
+											"type": "Expression"
+										}
+									}
+								}
+							]
+						}
+					},
+					{
+						"name": "set_return_value",
+						"type": "SetVariable",
+						"dependsOn": [
+							{
+								"activity": "ForEachSapTables",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "pipelineReturnValue",
+							"value": [
+								{
+									"key": "copy_log",
+									"value": {
+										"type": "Expression",
+										"content": "@variables('v_copy_log')"
+									}
+								}
+							],
+							"setSystemVariable": true
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"load_date": {
+						"type": "string"
+					}
+				},
+				"variables": {
+					"v_load_date": {
+						"type": "String"
+					},
+					"v_test_query": {
+						"type": "String"
+					},
+					"v_copy_log": {
+						"type": "Array"
+					}
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_azuresql_query')]",
+				"[concat(variables('factoryId'), '/datasets/ds_adls_landing_csvgz')]",
+				"[concat(variables('factoryId'), '/linkedServices/ls_azuresql_agrimeca_sap')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/pl_main_daily')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "Pipeline maître : ingère une journée depuis toutes les sources",
+				"activities": [
+					{
+						"name": "set_load_date",
+						"type": "SetVariable",
+						"dependsOn": [],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "v_load_date",
+							"value": {
+								"value": "@coalesce(pipeline().parameters.load_date,formatDateTime(adddays(utcNow(),-1),'yyyy-MM-dd'))",
+								"type": "Expression"
+							}
+						}
+					},
+					{
+						"name": "run_pl_ingest_ecb",
+						"type": "ExecutePipeline",
+						"dependsOn": [
+							{
+								"activity": "set_load_date",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"pipeline": {
+								"referenceName": "pl_ingest_ecb",
+								"type": "PipelineReference"
+							},
+							"waitOnCompletion": true,
+							"parameters": {
+								"load_date": {
+									"value": "@variables('v_load_date')",
+									"type": "Expression"
+								}
+							}
+						}
+					},
+					{
+						"name": "run_pl_ingest_files",
+						"type": "ExecutePipeline",
+						"dependsOn": [
+							{
+								"activity": "set_load_date",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"pipeline": {
+								"referenceName": "pl_ingest_files",
+								"type": "PipelineReference"
+							},
+							"waitOnCompletion": true,
+							"parameters": {
+								"load_date": {
+									"value": "@variables('v_load_date')",
+									"type": "Expression"
+								}
+							}
+						}
+					},
+					{
+						"name": "run_pl_ingest_sap",
+						"type": "ExecutePipeline",
+						"dependsOn": [
+							{
+								"activity": "set_load_date",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"pipeline": {
+								"referenceName": "pl_ingest_sap",
+								"type": "PipelineReference"
+							},
+							"waitOnCompletion": true,
+							"parameters": {
+								"load_date": {
+									"value": "@variables('v_load_date')",
+									"type": "Expression"
+								}
+							}
+						}
 					}
 				],
 				"policy": {
@@ -577,7 +922,9 @@
 				"annotations": []
 			},
 			"dependsOn": [
-				"[concat(variables('factoryId'), '/datasets/ds_azuresql_query')]"
+				"[concat(variables('factoryId'), '/pipelines/pl_ingest_ecb')]",
+				"[concat(variables('factoryId'), '/pipelines/pl_ingest_files')]",
+				"[concat(variables('factoryId'), '/pipelines/pl_ingest_sap')]"
 			]
 		},
 		{
@@ -892,7 +1239,7 @@
 			"properties": {
 				"description": "Lorsqu'il y des nouveaux fichiers qui arrivent dans ADLS",
 				"annotations": [],
-				"runtimeState": "Stopped",
+				"runtimeState": "Started",
 				"pipelines": [
 					{
 						"pipelineReference": {
