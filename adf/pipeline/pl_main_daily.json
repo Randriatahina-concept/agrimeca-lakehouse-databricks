@@ -106,6 +106,62 @@
 						}
 					}
 				}
+			},
+			{
+				"name": "set_return_value",
+				"type": "SetVariable",
+				"dependsOn": [
+					{
+						"activity": "run_pl_ingest_ecb",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					},
+					{
+						"activity": "run_pl_ingest_files",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					},
+					{
+						"activity": "run_pl_ingest_sap",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"variableName": "pipelineReturnValue",
+					"value": [
+						{
+							"key": "load_date",
+							"value": {
+								"type": "Expression",
+								"content": "@variables('v_load_date')"
+							}
+						},
+						{
+							"key": "sap_copy_log",
+							"value": {
+								"type": "Expression",
+								"content": "@activity('run_pl_ingest_sap').output.pipelineReturnValue.copy_log"
+							}
+						},
+						{
+							"key": "files_copy_log",
+							"value": {
+								"type": "Expression",
+								"content": "@activity('run_pl_ingest_files').output.pipelineReturnValue.copy_log"
+							}
+						}
+					],
+					"setSystemVariable": true
+				}
 			}
 		],
 		"parameters": {
