@@ -1,0 +1,123 @@
+{
+	"name": "pl_main_daily",
+	"properties": {
+		"description": "Pipeline maître : ingère une journée depuis toutes les sources",
+		"activities": [
+			{
+				"name": "set_load_date",
+				"type": "SetVariable",
+				"dependsOn": [],
+				"policy": {
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"variableName": "v_load_date",
+					"value": {
+						"value": "@coalesce(pipeline().parameters.load_date,formatDateTime(adddays(utcNow(),-1),'yyyy-MM-dd'))",
+						"type": "Expression"
+					}
+				}
+			},
+			{
+				"name": "run_pl_ingest_ecb",
+				"type": "ExecutePipeline",
+				"dependsOn": [
+					{
+						"activity": "set_load_date",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"pipeline": {
+						"referenceName": "pl_ingest_ecb",
+						"type": "PipelineReference"
+					},
+					"waitOnCompletion": true,
+					"parameters": {
+						"load_date": {
+							"value": "@variables('v_load_date')",
+							"type": "Expression"
+						}
+					}
+				}
+			},
+			{
+				"name": "run_pl_ingest_files",
+				"type": "ExecutePipeline",
+				"dependsOn": [
+					{
+						"activity": "set_load_date",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"pipeline": {
+						"referenceName": "pl_ingest_files",
+						"type": "PipelineReference"
+					},
+					"waitOnCompletion": true,
+					"parameters": {
+						"load_date": {
+							"value": "@variables('v_load_date')",
+							"type": "Expression"
+						}
+					}
+				}
+			},
+			{
+				"name": "run_pl_ingest_sap",
+				"type": "ExecutePipeline",
+				"dependsOn": [
+					{
+						"activity": "set_load_date",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"pipeline": {
+						"referenceName": "pl_ingest_sap",
+						"type": "PipelineReference"
+					},
+					"waitOnCompletion": true,
+					"parameters": {
+						"load_date": {
+							"value": "@variables('v_load_date')",
+							"type": "Expression"
+						}
+					}
+				}
+			}
+		],
+		"parameters": {
+			"load_date": {
+				"type": "string"
+			}
+		},
+		"variables": {
+			"v_load_date": {
+				"type": "String"
+			}
+		},
+		"annotations": []
+	}
+}
