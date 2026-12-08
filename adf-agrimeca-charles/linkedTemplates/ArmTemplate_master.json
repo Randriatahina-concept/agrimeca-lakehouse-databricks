@@ -31,6 +31,10 @@
 			"type": "string",
 			"defaultValue": "/subscriptions/46c5821a-c160-4794-ac5a-73931555ca4d/resourceGroups/dabricks-wh/providers/Microsoft.Storage/storageAccounts/stagrimecadl"
 		},
+		"tr_daily_properties_pipeline_parameters_load_date": {
+			"type": "string",
+			"defaultValue": "@formatDateTime(trigger().outputs.windowStartTime, 'yyyy-MM-dd')"
+		},
 		"containerUri": {
 			"type": "string",
 			"metadata": "URI to storage account containing linked ARM templates"
@@ -75,6 +79,9 @@
 					},
 					"OnNewFileArrive_properties_typeProperties_scope": {
 						"value": "[parameters('OnNewFileArrive_properties_typeProperties_scope')]"
+					},
+					"tr_daily_properties_pipeline_parameters_load_date": {
+						"value": "[parameters('tr_daily_properties_pipeline_parameters_load_date')]"
 					}
 				}
 			},

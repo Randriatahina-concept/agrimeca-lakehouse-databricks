@@ -30,6 +30,10 @@
 		"OnNewFileArrive_properties_typeProperties_scope": {
 			"type": "string",
 			"defaultValue": "/subscriptions/46c5821a-c160-4794-ac5a-73931555ca4d/resourceGroups/dabricks-wh/providers/Microsoft.Storage/storageAccounts/stagrimecadl"
+		},
+		"tr_daily_properties_pipeline_parameters_load_date": {
+			"type": "string",
+			"defaultValue": "@formatDateTime(trigger().outputs.windowStartTime, 'yyyy-MM-dd')"
 		}
 	},
 	"variables": {
@@ -904,6 +908,62 @@
 								}
 							}
 						}
+					},
+					{
+						"name": "set_return_value",
+						"type": "SetVariable",
+						"dependsOn": [
+							{
+								"activity": "run_pl_ingest_ecb",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							},
+							{
+								"activity": "run_pl_ingest_files",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							},
+							{
+								"activity": "run_pl_ingest_sap",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "pipelineReturnValue",
+							"value": [
+								{
+									"key": "load_date",
+									"value": {
+										"type": "Expression",
+										"content": "@variables('v_load_date')"
+									}
+								},
+								{
+									"key": "sap_copy_log",
+									"value": {
+										"type": "Expression",
+										"content": "@activity('run_pl_ingest_sap').output.pipelineReturnValue.copy_log"
+									}
+								},
+								{
+									"key": "files_copy_log",
+									"value": {
+										"type": "Expression",
+										"content": "@activity('run_pl_ingest_files').output.pipelineReturnValue.copy_log"
+									}
+								}
+							],
+							"setSystemVariable": true
+						}
 					}
 				],
 				"policy": {
@@ -1261,6 +1321,40 @@
 			},
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/pipelines/pl_ingest_files')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/tr_daily')]",
+			"type": "Microsoft.DataFactory/factories/triggers",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"runtimeState": "Started",
+				"pipeline": {
+					"pipelineReference": {
+						"referenceName": "pl_main_daily",
+						"type": "PipelineReference"
+					},
+					"parameters": {
+						"load_date": "[parameters('tr_daily_properties_pipeline_parameters_load_date')]"
+					}
+				},
+				"type": "TumblingWindowTrigger",
+				"typeProperties": {
+					"frequency": "Hour",
+					"interval": 24,
+					"startTime": "2026-12-09T00:00:00Z",
+					"delay": "02:00:00",
+					"maxConcurrency": 1,
+					"retryPolicy": {
+						"count": 2,
+						"intervalInSeconds": 600
+					},
+					"dependsOn": []
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/pipelines/pl_main_daily')]"
 			]
 		}
 	]
