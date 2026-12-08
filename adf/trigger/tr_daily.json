@@ -2,11 +2,14 @@
 	"name": "tr_daily",
 	"properties": {
 		"annotations": [],
-		"runtimeState": "Stopped",
+		"runtimeState": "Started",
 		"pipeline": {
 			"pipelineReference": {
 				"referenceName": "pl_main_daily",
 				"type": "PipelineReference"
+			},
+			"parameters": {
+				"load_date": "@formatDateTime(trigger().outputs.windowStartTime, 'yyyy-MM-dd')"
 			}
 		},
 		"type": "TumblingWindowTrigger",
