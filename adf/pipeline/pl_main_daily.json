@@ -25,7 +25,7 @@
 				"type": "ExecutePipeline",
 				"dependsOn": [
 					{
-						"activity": "if_format_valid",
+						"activity": "if_range_invalid",
 						"dependencyConditions": [
 							"Succeeded"
 						]
@@ -54,7 +54,7 @@
 				"type": "ExecutePipeline",
 				"dependsOn": [
 					{
-						"activity": "if_format_valid",
+						"activity": "if_range_invalid",
 						"dependencyConditions": [
 							"Succeeded"
 						]
@@ -83,7 +83,7 @@
 				"type": "ExecutePipeline",
 				"dependsOn": [
 					{
-						"activity": "if_format_valid",
+						"activity": "if_range_invalid",
 						"dependencyConditions": [
 							"Succeeded"
 						]
@@ -200,7 +200,14 @@
 			{
 				"name": "if_range_invalid",
 				"type": "IfCondition",
-				"dependsOn": [],
+				"dependsOn": [
+					{
+						"activity": "if_format_valid",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
 				"userProperties": [],
 				"typeProperties": {
 					"expression": {
