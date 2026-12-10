@@ -25,7 +25,7 @@
 				"type": "ExecutePipeline",
 				"dependsOn": [
 					{
-						"activity": "set_load_date",
+						"activity": "if_format_valid",
 						"dependencyConditions": [
 							"Succeeded"
 						]
@@ -54,7 +54,7 @@
 				"type": "ExecutePipeline",
 				"dependsOn": [
 					{
-						"activity": "set_load_date",
+						"activity": "if_format_valid",
 						"dependencyConditions": [
 							"Succeeded"
 						]
@@ -83,7 +83,7 @@
 				"type": "ExecutePipeline",
 				"dependsOn": [
 					{
-						"activity": "set_load_date",
+						"activity": "if_format_valid",
 						"dependencyConditions": [
 							"Succeeded"
 						]
@@ -161,6 +161,40 @@
 						}
 					],
 					"setSystemVariable": true
+				}
+			},
+			{
+				"name": "if_format_valid",
+				"type": "IfCondition",
+				"dependsOn": [
+					{
+						"activity": "set_load_date",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"expression": {
+						"value": "@not(\n  and(\n    and(\n      equals(length(variables('v_load_date')), 10),\n      equals(length(replace(variables('v_load_date'), '-', '')), 8)\n    ),\n    and(\n      and(\n        equals(indexOf(variables('v_load_date'), '-'), 4),\n        equals(lastIndexOf(variables('v_load_date'), '-'), 7)\n      ),\n      equals(\n        replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(\n          replace(variables('v_load_date'), '-', ''),\n          '0',''),'1',''),'2',''),'3',''),'4',''),'5',''),'6',''),'7',''),'8',''),'9',''),\n        ''\n      )\n    )\n  )\n)",
+						"type": "Expression"
+					},
+					"ifTrueActivities": [
+						{
+							"name": "fail_format",
+							"type": "Fail",
+							"dependsOn": [],
+							"userProperties": [],
+							"typeProperties": {
+								"message": {
+									"value": "@concat('load_date invalide : \"', variables('v_load_date'), '\". Format attendu : yyyy-MM-dd (ex. 2025-01-08).')",
+									"type": "Expression"
+								},
+								"errorCode": "INVALID_LOAD_DATE_FORMAT"
+							}
+						}
+					]
 				}
 			}
 		],
