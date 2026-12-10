@@ -196,6 +196,33 @@
 						}
 					]
 				}
+			},
+			{
+				"name": "if_range_invalid",
+				"type": "IfCondition",
+				"dependsOn": [],
+				"userProperties": [],
+				"typeProperties": {
+					"expression": {
+						"value": "@or(\n  or(\n    less(int(substring(variables('v_load_date'), 5, 2)), 1),\n    greater(int(substring(variables('v_load_date'), 5, 2)), 12)\n  ),\n  or(\n    less(int(substring(variables('v_load_date'), 8, 2)), 1),\n    greater(int(substring(variables('v_load_date'), 8, 2)), 31)\n  )\n)",
+						"type": "Expression"
+					},
+					"ifTrueActivities": [
+						{
+							"name": "fail_plage",
+							"type": "Fail",
+							"dependsOn": [],
+							"userProperties": [],
+							"typeProperties": {
+								"message": {
+									"value": "@concat('load_date invalide : \"', variables('v_load_date'), '\". Mois attendu 01-12, jour 01-31.')",
+									"type": "Expression"
+								},
+								"errorCode": "INVALID_LOAD_DATE_RANGE"
+							}
+						}
+					]
+				}
 			}
 		],
 		"parameters": {
