@@ -708,6 +708,27 @@
 													"type": "Expression"
 												},
 												"type": "String"
+											},
+											"load_date": {
+												"value": {
+													"value": "@variables('v_load_date')",
+													"type": "Expression"
+												},
+												"type": "String"
+											},
+											"copy_seconds": {
+												"value": {
+													"value": "@activity('copy_sap_to_landing').output.copyDuration",
+													"type": "Expression"
+												},
+												"type": "Int32"
+											},
+											"file_name": {
+												"value": {
+													"value": "@concat(item().table_name, '_', if(equals(item().load_mode, 'full'), 'full', concat(item().watermark_value, '-', formatDateTime(variables('v_load_date'), 'yyyyMMdd'))), '.csv.gz')",
+													"type": "Expression"
+												},
+												"type": "String"
 											}
 										}
 									},
@@ -827,7 +848,7 @@
 						"type": "ExecutePipeline",
 						"dependsOn": [
 							{
-								"activity": "set_load_date",
+								"activity": "if_range_invalid",
 								"dependencyConditions": [
 									"Succeeded"
 								]
@@ -856,7 +877,7 @@
 						"type": "ExecutePipeline",
 						"dependsOn": [
 							{
-								"activity": "set_load_date",
+								"activity": "if_range_invalid",
 								"dependencyConditions": [
 									"Succeeded"
 								]
@@ -885,7 +906,7 @@
 						"type": "ExecutePipeline",
 						"dependsOn": [
 							{
-								"activity": "set_load_date",
+								"activity": "if_range_invalid",
 								"dependencyConditions": [
 									"Succeeded"
 								]
@@ -963,6 +984,74 @@
 								}
 							],
 							"setSystemVariable": true
+						}
+					},
+					{
+						"name": "if_format_valid",
+						"type": "IfCondition",
+						"dependsOn": [
+							{
+								"activity": "set_load_date",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"expression": {
+								"value": "@not(\n  and(\n    and(\n      equals(length(variables('v_load_date')), 10),\n      equals(length(replace(variables('v_load_date'), '-', '')), 8)\n    ),\n    and(\n      and(\n        equals(indexOf(variables('v_load_date'), '-'), 4),\n        equals(lastIndexOf(variables('v_load_date'), '-'), 7)\n      ),\n      equals(\n        replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(\n          replace(variables('v_load_date'), '-', ''),\n          '0',''),'1',''),'2',''),'3',''),'4',''),'5',''),'6',''),'7',''),'8',''),'9',''),\n        ''\n      )\n    )\n  )\n)",
+								"type": "Expression"
+							},
+							"ifTrueActivities": [
+								{
+									"name": "fail_format",
+									"type": "Fail",
+									"dependsOn": [],
+									"userProperties": [],
+									"typeProperties": {
+										"message": {
+											"value": "@concat('load_date invalide : \"', variables('v_load_date'), '\". Format attendu : yyyy-MM-dd (ex. 2025-01-08).')",
+											"type": "Expression"
+										},
+										"errorCode": "INVALID_LOAD_DATE_FORMAT"
+									}
+								}
+							]
+						}
+					},
+					{
+						"name": "if_range_invalid",
+						"type": "IfCondition",
+						"dependsOn": [
+							{
+								"activity": "if_format_valid",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"userProperties": [],
+						"typeProperties": {
+							"expression": {
+								"value": "@or(\n  or(\n    less(int(substring(variables('v_load_date'), 5, 2)), 1),\n    greater(int(substring(variables('v_load_date'), 5, 2)), 12)\n  ),\n  or(\n    less(int(substring(variables('v_load_date'), 8, 2)), 1),\n    greater(int(substring(variables('v_load_date'), 8, 2)), 31)\n  )\n)",
+								"type": "Expression"
+							},
+							"ifTrueActivities": [
+								{
+									"name": "fail_plage",
+									"type": "Fail",
+									"dependsOn": [],
+									"userProperties": [],
+									"typeProperties": {
+										"message": {
+											"value": "@concat('load_date invalide : \"', variables('v_load_date'), '\". Mois attendu 01-12, jour 01-31.')",
+											"type": "Expression"
+										},
+										"errorCode": "INVALID_LOAD_DATE_RANGE"
+									}
+								}
+							]
 						}
 					}
 				],
@@ -1329,7 +1418,7 @@
 			"apiVersion": "2018-06-01",
 			"properties": {
 				"annotations": [],
-				"runtimeState": "Started",
+				"runtimeState": "Stopped",
 				"pipeline": {
 					"pipelineReference": {
 						"referenceName": "pl_main_daily",
