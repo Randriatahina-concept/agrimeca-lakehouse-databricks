@@ -3,11 +3,14 @@
    Schéma ctl : filigranes de l'extraction incrémentale ADF (pl_ingest_sap)
 
    1. schéma ctl
-   2. table ctl.watermark : une ligne par table SAP extraite
-   3. procédure ctl.usp_set_watermark : seule porte d'écriture pour ADF
-   4. droit EXECUTE pour l'identité managée d'ADF
-   5. les 15 tables SAP (8 incrémentales, 7 en full)
-   6. contrôles
+   2. table ctl.watermark : une ligne par table SAP extraite (état courant)
+   3. les 15 tables SAP (8 incrémentales, 7 en full)
+   4. contrôles
+
+   Ordre d'exécution du schéma ctl :
+     1. ctl_watermark.sql          (ce fichier)
+     2. ctl_copy_log.sql           (journal des copies)
+     3. ctl_usp_set_watermark.sql  (procédure appelée par ADF + droit EXECUTE)
 
    Rejouable : chaque objet n'est créé que s'il n'existe pas, et l'insertion
    des 15 tables ne touche pas aux lignes déjà présentes (donc aux filigranes).
@@ -38,41 +41,7 @@ CREATE TABLE ctl.watermark (
 );
 GO
 
--- 3. Seule porte d'écriture pour ADF
-CREATE OR ALTER PROCEDURE ctl.usp_set_watermark
-    @source_system   NVARCHAR(30),
-    @table_name      NVARCHAR(100),
-    @watermark_value NVARCHAR(20) = NULL,   -- NULL pour une table en mode full : l'ancienne valeur est gardée
-    @copied_count    BIGINT       = NULL,
-    @run_id          NVARCHAR(64) = NULL
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    -- Garde-fou : un filigrane ne recule jamais (sinon le passage suivant recopierait des lignes).
-    -- Avec @watermark_value NULL, la comparaison vaut UNKNOWN : pas d'erreur pour les tables en full.
-    IF EXISTS (SELECT 1 FROM ctl.watermark
-               WHERE source_system = @source_system AND table_name = @table_name
-                 AND @watermark_value < watermark_value)
-        THROW 50002, 'Le nouveau filigrane est antérieur au filigrane actuel.', 1;
-
-    UPDATE ctl.watermark
-       SET watermark_value   = COALESCE(@watermark_value, watermark_value),
-           last_copied_count = @copied_count,
-           updated_at_utc    = SYSUTCDATETIME(),
-           updated_by_run_id = @run_id
-     WHERE source_system = @source_system AND table_name = @table_name;
-
-    IF @@ROWCOUNT = 0
-        THROW 50001, 'Table absente de ctl.watermark.', 1;
-END;
-GO
-
--- 4. ADF lit déjà (db_datareader) ; il peut seulement exécuter la procédure
-GRANT EXECUTE ON OBJECT::ctl.usp_set_watermark TO [adf-agrimeca-charles];
-GO
-
--- 5. Les 15 tables : filigrane initial en zéros, à la longueur du format (le premier passage prend tout)
+-- 3. Les 15 tables : filigrane initial en zéros, à la longueur du format (le premier passage prend tout)
 INSERT INTO ctl.watermark (source_system, table_name, load_mode, watermark_column, watermark_format, watermark_value)
 SELECT v.source_system, v.table_name, v.load_mode, v.watermark_column, v.watermark_format, v.watermark_value
 FROM (VALUES
@@ -96,7 +65,7 @@ WHERE NOT EXISTS (SELECT 1 FROM ctl.watermark w
                   WHERE w.source_system = v.source_system AND w.table_name = v.table_name);
 GO
 
--- 6. Contrôles
+-- 4. Contrôles
 -- a. Toute table déclarée existe dans le schéma sap (attendu : 0 ligne)
 SELECT w.table_name AS table_inconnue
 FROM ctl.watermark w
