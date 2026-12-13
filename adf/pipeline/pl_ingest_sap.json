@@ -195,6 +195,27 @@
 											"type": "Expression"
 										},
 										"type": "String"
+									},
+									"load_date": {
+										"value": {
+											"value": "@variables('v_load_date')",
+											"type": "Expression"
+										},
+										"type": "String"
+									},
+									"copy_seconds": {
+										"value": {
+											"value": "@activity('copy_sap_to_landing').output.copyDuration",
+											"type": "Expression"
+										},
+										"type": "Int32"
+									},
+									"file_name": {
+										"value": {
+											"value": "@concat(item().table_name, '_', if(equals(item().load_mode, 'full'), 'full', concat(item().watermark_value, '-', formatDateTime(variables('v_load_date'), 'yyyyMMdd'))), '.csv.gz')",
+											"type": "Expression"
+										},
+										"type": "String"
 									}
 								}
 							},
